@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hawkers 2026 Bonus Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #faf6f0; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #1a1208; min-height: 100vh; }
+
+  /* Header */
+  .header { background: #1a1208; padding: 28px 32px 24px; position: relative; overflow: hidden; }
+  .header::after { content:''; position:absolute; inset:0; background: radial-gradient(circle at 80% 50%, #c8832a22 0%, transparent 60%); pointer-events:none; }
+  .header-eyebrow { font-size:11px; letter-spacing:.2em; color:#c8832a; text-transform:uppercase; margin-bottom:6px; font-weight:600; position:relative; }
+  .header-title { font-size:26px; font-weight:700; color:#fff; font-family:'Playfair Display',serif; line-height:1.1; position:relative; }
+  .header-sub { font-size:12px; color:#8a7560; margin-top:8px; position:relative; }
+
+  /* Layout */
+  .container { max-width:700px; margin:0 auto; padding:24px 16px 48px; }
+  .card { background:#fff; border-radius:12px; padding:20px; border:1px solid #e8dfd0; margin-bottom:16px; }
+  .card-label { font-size:11px; font-weight:600; letter-spacing:.1em; color:#8a7560; text-transform:uppercase; margin-bottom:14px; }
+
+  /* Setup grid */
+  .setup-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+  .setup-right { display:flex; flex-direction:column; gap:12px; }
+
+  /* Position buttons */
+  .pos-btn { display:block; width:100%; text-align:left; padding:8px 12px; margin-bottom:4px; border-radius:8px; border:1.5px solid transparent; background:transparent; cursor:pointer; font-size:13px; font-weight:400; color:#5a4a38; transition:all .15s; font-family:inherit; }
+  .pos-btn.active { border-color:#c8832a; background:#c8832a12; font-weight:600; color:#c8832a; }
+  .pos-btn .pos-amount { float:right; font-size:12px; color:#b09070; }
+  .pos-btn.active .pos-amount { color:#c8832a; }
+
+  /* Quarter buttons */
+  .quarter-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .qtr-btn { padding:10px 0; border-radius:8px; border:1.5px solid #e8dfd0; background:#fff; color:#5a4a38; font-weight:700; font-size:15px; cursor:pointer; transition:all .15s; font-family:inherit; }
+  .qtr-btn.active { border-color:#c8832a; background:#c8832a; color:#fff; }
+
+  /* Slider */
+  .slider-wrap { margin-bottom:18px; }
+  .slider-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .slider-label { font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#8a7560; }
+  .slider-value { font-size:20px; font-weight:700; color:#1a1208; font-family:'Playfair Display',serif; }
+  .slider-hint { font-size:11px; color:#b09070; margin-bottom:4px; }
+  input[type=range] { width:100%; accent-color:#c8832a; cursor:pointer; }
+  .slider-minmax { display:flex; justify-content:space-between; font-size:10px; color:#c0a880; margin-top:2px; }
+
+  /* Score badge */
+  .badge { display:inline-flex; align-items:center; gap:6px; border-radius:6px; padding:3px 10px; border:1px solid; font-size:11px; font-weight:700; letter-spacing:.05em; }
+
+  /* Qualifier row */
+  .qual-row { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #f0e8d8; }
+  .qual-row:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+  .qual-top { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .qual-info { flex:1; }
+  .qual-title { font-size:13px; font-weight:600; color:#1a1208; }
+  .qual-sub { font-size:11px; color:#b09070; }
+  .qual-dimmed { opacity:.4; }
+  .pass-fail { display:flex; gap:8px; }
+  .pf-btn { padding:6px 16px; border-radius:7px; border:1.5px solid #e8dfd0; background:#fff; color:#b09070; font-weight:600; font-size:12px; cursor:pointer; font-family:inherit; transition:all .15s; }
+  .pf-btn.pass-active { border-color:#2a9a5a; background:#2a9a5a18; color:#2a9a5a; }
+  .pf-btn.fail-active { border-color:#e05050; background:#e0505018; color:#e05050; }
+
+  /* Alert */
+  .alert-fail { margin-top:14px; padding:10px 16px; background:#e0505015; border:1px solid #e0505040; border-radius:8px; font-size:13px; color:#c04040; font-weight:600; }
+
+  /* Category rows */
+  .cat-row { margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid #f0e8d8; }
+  .cat-row:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+  .cat-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .cat-title { font-size:14px; font-weight:600; color:#1a1208; }
+  .cat-right { display:flex; gap:8px; align-items:center; }
+  .cat-amount { font-size:14px; font-weight:700; color:#1a1208; }
+
+  /* Kicker catering inputs */
+  .catering-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:10px; }
+  .input-label { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#8a7560; margin-bottom:6px; }
+  .dollar-wrap { position:relative; }
+  .dollar-prefix { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:15px; color:#8a7560; font-weight:600; pointer-events:none; }
+  .dollar-input { width:100%; padding:10px 12px 10px 28px; font-size:16px; font-weight:700; font-family:'Playfair Display',serif; color:#1a1208; background:#faf6f0; border:1.5px solid #e8dfd0; border-radius:8px; outline:none; appearance:none; -moz-appearance:textfield; transition:border-color .15s; }
+  .dollar-input:focus { border-color:#c8832a; }
+  .dollar-input::-webkit-outer-spin-button,
+  .dollar-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .catering-result { padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; }
+  .catering-result.met { background:#2a9a5a12; border:1px solid #2a9a5a30; color:#2a9a5a; }
+  .catering-result.miss { background:#e0505012; border:1px solid #e0505030; color:#c04040; }
+  .catering-result.pending { background:#f0e8d810; border:1px solid #e8dfd0; color:#b09070; }
+
+  /* Checkbox row */
+  .check-row { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .check-row input[type=checkbox] { accent-color:#c8832a; width:16px; height:16px; cursor:pointer; }
+  .check-row label { font-size:13px; color:#5a4a38; cursor:pointer; }
+
+  /* Results panel */
+  .results { background:#1a1208; border-radius:16px; padding:28px; position:relative; overflow:hidden; }
+  .results::before { content:''; position:absolute; inset:0; background: radial-gradient(circle at 20% 80%, #c8832a18 0%, transparent 60%), radial-gradient(circle at 80% 20%, #c8832a10 0%, transparent 50%); pointer-events:none; }
+  .results-inner { position:relative; }
+  .results-eyebrow { font-size:11px; letter-spacing:.15em; color:#c8832a; text-transform:uppercase; margin-bottom:20px; font-weight:600; }
+  .cat-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:20px; }
+  .cat-tile { background:#ffffff0a; border-radius:8px; padding:10px 12px; border:1px solid #ffffff10; }
+  .cat-tile-name { font-size:10px; color:#8a7560; margin-bottom:4px; font-weight:600; letter-spacing:.05em; }
+  .cat-tile-val { font-size:16px; font-weight:700; font-family:'Playfair Display',serif; }
+  .totals { border-top:1px solid #ffffff15; padding-top:20px; }
+  .total-row { display:flex; justify-content:space-between; margin-bottom:10px; }
+  .total-label { font-size:13px; color:#8a7560; }
+  .total-val { font-size:13px; font-weight:600; color:#fff; }
+  .payout-box { background:#c8832a18; border:1px solid #c8832a40; border-radius:12px; padding:18px 20px; display:flex; justify-content:space-between; align-items:center; margin-bottom:0; }
+  .payout-left .payout-label { font-size:12px; color:#c8832a; font-weight:600; letter-spacing:.1em; text-transform:uppercase; margin-bottom:2px; }
+  .payout-left .payout-max { font-size:11px; color:#6a5840; }
+  .payout-right { text-align:right; }
+  .payout-amount { font-size:36px; font-weight:700; font-family:'Playfair Display',serif; line-height:1; }
+  .payout-pct { font-size:12px; color:#6a5840; margin-top:2px; }
+  .progress-bar-wrap { margin-top:16px; height:6px; background:#ffffff10; border-radius:3px; overflow:hidden; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,#c8832a,#e8a845); border-radius:3px; transition:width .4s ease; }
+
+  @media(max-width:520px){
+    .setup-grid { grid-template-columns:1fr; }
+    .catering-grid { grid-template-columns:1fr; }
+    .cat-grid { grid-template-columns:1fr 1fr; }
+    .payout-box { flex-direction:column; gap:12px; text-align:center; }
+    .payout-right { text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Hawkers Asian Street Food</div>
+  <div class="header-title">2026 Operations<br>Bonus Calculator</div>
+  <div class="header-sub">Quarterly Incentive Pay Estimator</div>
+</div>
+
+<div class="container">
+
+  <!-- Setup -->
+  <div class="setup-grid">
+    <!-- Position -->
+    <div class="card">
+      <div class="card-label">Position</div>
+      <button class="pos-btn active" data-pos="0" onclick="setPosition(0)">General Manager <span class="pos-amount">$5,500/qtr</span></button>
+      <button class="pos-btn" data-pos="1" onclick="setPosition(1)">Executive Chef <span class="pos-amount">$4,500/qtr</span></button>
+      <button class="pos-btn" data-pos="2" onclick="setPosition(2)">AGM / Exec Sous Chef <span class="pos-amount">$3,000/qtr</span></button>
+      <button class="pos-btn" data-pos="3" onclick="setPosition(3)">Sous Chef / Service Mgr <span class="pos-amount">$2,500/qtr</span></button>
+    </div>
+    <!-- Quarter + Prorate -->
+    <div class="setup-right">
+      <div class="card">
+        <div class="card-label">Quarter</div>
+        <div class="quarter-grid">
+          <button class="qtr-btn active" data-q="Q1" onclick="setQuarter('Q1')">Q1</button>
+          <button class="qtr-btn" data-q="Q2" onclick="setQuarter('Q2')">Q2</button>
+          <button class="qtr-btn" data-q="Q3" onclick="setQuarter('Q3')">Q3</button>
+          <button class="qtr-btn" data-q="Q4" onclick="setQuarter('Q4')">Q4</button>
+        </div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-label">Proration</div>
+        <div class="slider-wrap" style="margin-bottom:0">
+          <div class="slider-header">
+            <span class="slider-label"></span>
+            <span class="slider-value" id="prorate-display">100%</span>
+          </div>
+          <div class="slider-hint">Adjust if mid-quarter start or LOA</div>
+          <input type="range" min="10" max="100" step="5" value="100" id="prorate-slider" oninput="update()" />
+          <div class="slider-minmax"><span>10%</span><span>100%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Qualifiers -->
+  <div class="card">
+    <div class="card-label">Qualifiers</div>
+
+    <!-- Facilities -->
+    <div class="qual-row">
+      <div class="qual-top">
+        <div class="qual-info">
+          <div class="qual-title">Facilities Audit <span style="font-size:11px;color:#b09070;font-weight:400">(Q1+)</span></div>
+          <div class="qual-sub">Pass/Fail — must pass to unlock bonus</div>
+        </div>
+        <div class="pass-fail">
+          <button class="pf-btn pass-active" id="fac-pass" onclick="setFacilities(true)">Pass</button>
+          <button class="pf-btn" id="fac-fail" onclick="setFacilities(false)">Fail</button>
+        </div>
+        <div id="badge-fac"></div>
+      </div>
+    </div>
+
+    <!-- Sentiment qualifier -->
+    <div class="qual-row" id="qual-sentiment-row">
+      <div class="qual-top">
+        <div class="qual-info">
+          <div class="qual-title">Guest Sentiment Score <span style="font-size:11px;color:#b09070;font-weight:400">(Q2+)</span></div>
+          <div class="qual-sub">Must be ≥ 4.5 to unlock bonus</div>
+        </div>
+        <div id="badge-qsentiment"></div>
+      </div>
+      <div id="qual-sentiment-slider">
+        <div class="slider-wrap" style="margin-bottom:0">
+          <div class="slider-header">
+            <span class="slider-label">Qualifier Score</span>
+            <span class="slider-value" id="qsentiment-display">4.60</span>
+          </div>
+          <input type="range" min="4.0" max="5.0" step="0.05" value="4.6" id="qsentiment-slider" oninput="update()" />
+          <div class="slider-minmax"><span>4.00</span><span>5.00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EBITDA qualifier -->
+    <div class="qual-row" id="qual-ebitda-row">
+      <div class="qual-top">
+        <div class="qual-info">
+          <div class="qual-title">EBITDA vs Budget <span style="font-size:11px;color:#b09070;font-weight:400">(Q3+)</span></div>
+          <div class="qual-sub">Must be ≥ 75% of budget to unlock bonus</div>
+        </div>
+        <div id="badge-qebitda"></div>
+      </div>
+      <div id="qual-ebitda-slider">
+        <div class="slider-wrap" style="margin-bottom:0">
+          <div class="slider-header">
+            <span class="slider-label">EBITDA % of Budget</span>
+            <span class="slider-value" id="qebitda-display">75%</span>
+          </div>
+          <input type="range" min="50" max="130" step="1" value="75" id="qebitda-slider" oninput="update()" />
+          <div class="slider-minmax"><span>50%</span><span>130%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="quals-fail-alert" style="display:none" class="alert-fail">⚠️ One or more qualifiers not met — no bonus payable this quarter.</div>
+  </div>
+
+  <!-- 5 Core Categories -->
+  <div class="card">
+    <div class="card-label" id="cat-label">5 Core Categories (20% each)</div>
+
+    <!-- Sentiment -->
+    <div class="cat-row">
+      <div class="cat-header">
+        <div class="cat-title">Guest Sentiment <span style="font-size:11px;color:#b09070;font-weight:400">(quarter only)</span></div>
+        <div class="cat-right"><div id="badge-sentiment"></div><span class="cat-amount" id="amt-sentiment">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:0">
+        <div class="slider-header">
+          <span class="slider-label">Weighted Avg Score</span>
+          <span class="slider-value" id="sentiment-display">4.60</span>
+        </div>
+        <div class="slider-hint">4.5=70% | 4.55=90% | 4.6=100% | 4.7=110% | 4.8+=130%</div>
+        <input type="range" min="4.0" max="5.0" step="0.05" value="4.6" id="sentiment-slider" oninput="update()" />
+        <div class="slider-minmax"><span>4.00</span><span>5.00</span></div>
+      </div>
+    </div>
+
+    <!-- EBITDA -->
+    <div class="cat-row">
+      <div class="cat-header">
+        <div class="cat-title">EBITDA to Budget</div>
+        <div class="cat-right"><div id="badge-ebitda"></div><span class="cat-amount" id="amt-ebitda">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:0">
+        <div class="slider-header">
+          <span class="slider-label">Performance vs Budget %</span>
+          <span class="slider-value" id="ebitda-display">100%</span>
+        </div>
+        <div class="slider-hint">&lt;90%=0 | 90-94.9%=70% | 95-99.9%=90% | 100-104.9%=100% | 105-109.9%=110% | 110%+=130%</div>
+        <input type="range" min="75" max="130" step="1" value="100" id="ebitda-slider" oninput="update()" />
+        <div class="slider-minmax"><span>75%</span><span>130%</span></div>
+      </div>
+    </div>
+
+    <!-- Revenue -->
+    <div class="cat-row">
+      <div class="cat-header">
+        <div class="cat-title">Revenue to Budget</div>
+        <div class="cat-right"><div id="badge-revenue"></div><span class="cat-amount" id="amt-revenue">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:0">
+        <div class="slider-header">
+          <span class="slider-label">Performance vs Budget %</span>
+          <span class="slider-value" id="revenue-display">100%</span>
+        </div>
+        <div class="slider-hint">Same scale as EBITDA</div>
+        <input type="range" min="75" max="130" step="1" value="100" id="revenue-slider" oninput="update()" />
+        <div class="slider-minmax"><span>75%</span><span>130%</span></div>
+      </div>
+    </div>
+
+    <!-- COGS -->
+    <div class="cat-row">
+      <div class="cat-header">
+        <div class="cat-title">COGS Control</div>
+        <div class="cat-right"><div id="badge-cogs"></div><span class="cat-amount" id="amt-cogs">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:0">
+        <div class="slider-header">
+          <span class="slider-label">Variance to Budget</span>
+          <span class="slider-value" id="cogs-display">0.00%</span>
+        </div>
+        <div class="slider-hint">Negative = below budget (good). -0.50%+=130% | -0.25 to -0.49%=110% | 0 to -0.24%=100% | +0.25%=90% | +0.26-0.49%=70% | +0.5%+=0%</div>
+        <input type="range" min="-1.5" max="1.5" step="0.05" value="0" id="cogs-slider" oninput="update()" />
+        <div class="slider-minmax"><span>-1.50%</span><span>+1.50%</span></div>
+      </div>
+    </div>
+
+    <!-- Labor -->
+    <div class="cat-row" style="border-bottom:none;margin-bottom:0;padding-bottom:0">
+      <div class="cat-header">
+        <div class="cat-title">Direct Labor Efficiency</div>
+        <div class="cat-right"><div id="badge-labor"></div><span class="cat-amount" id="amt-labor">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:0">
+        <div class="slider-header">
+          <span class="slider-label">Variance to Budget</span>
+          <span class="slider-value" id="labor-display">0.00%</span>
+        </div>
+        <div class="slider-hint">Same scale as COGS</div>
+        <input type="range" min="-1.5" max="1.5" step="0.05" value="0" id="labor-slider" oninput="update()" />
+        <div class="slider-minmax"><span>-1.50%</span><span>+1.50%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kickers -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-label">Kickers (Team Pool)</div>
+
+    <!-- Catering -->
+    <div class="cat-row">
+      <div class="cat-header" style="margin-bottom:12px">
+        <div>
+          <div class="cat-title">Catering Growth Kicker</div>
+          <div style="font-size:11px;color:#b09070">YOY same-quarter — must beat last year in dollars | Pool: $1,500/team</div>
+        </div>
+        <div class="cat-right"><div id="badge-catering"></div><span class="cat-amount" id="amt-catering">$0</span></div>
+      </div>
+      <div class="catering-grid">
+        <div>
+          <div class="input-label" id="catering-ty-label">Q1 This Year</div>
+          <div class="dollar-wrap">
+            <span class="dollar-prefix">$</span>
+            <input type="number" class="dollar-input" id="catering-ty" min="0" step="100" placeholder="0" oninput="update()" />
+          </div>
+        </div>
+        <div>
+          <div class="input-label" id="catering-ly-label">Q1 Last Year</div>
+          <div class="dollar-wrap">
+            <span class="dollar-prefix">$</span>
+            <input type="number" class="dollar-input" id="catering-ly" min="0" step="100" placeholder="0" oninput="update()" />
+          </div>
+        </div>
+      </div>
+      <div class="catering-result pending" id="catering-result">Enter both amounts above to calculate</div>
+    </div>
+
+    <!-- PPA -->
+    <div style="border-bottom:none;margin-bottom:0;padding-bottom:0">
+      <div class="cat-header">
+        <div>
+          <div class="cat-title">PPA Kicker</div>
+          <div style="font-size:11px;color:#b09070">Per-person average | Pool: $500/team at goal</div>
+        </div>
+        <div class="cat-right"><div id="badge-ppa"></div><span class="cat-amount" id="amt-ppa">$0</span></div>
+      </div>
+      <div class="slider-wrap" style="margin-bottom:8px">
+        <div class="slider-header">
+          <span class="slider-label">PPA ($)</span>
+          <span class="slider-value" id="ppa-display">$29.00</span>
+        </div>
+        <div class="slider-hint">≥$28.00=80% | ≥$28.50=90% | ≥$29.00=100% | ≥$29.50=110% | ≥$30.00=120%</div>
+        <input type="range" min="27" max="32" step="0.25" value="29" id="ppa-slider" oninput="update()" />
+        <div class="slider-minmax"><span>$27.00</span><span>$32.00</span></div>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="extra-sous" onchange="update()" />
+        <label for="extra-sous">+1 Sous Chef / FOH Manager on team (adds +10% to pool split)</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results">
+    <div class="results-inner">
+      <div class="results-eyebrow" id="results-eyebrow">General Manager · Q1 Estimate</div>
+
+      <!-- Category tiles -->
+      <div class="cat-grid">
+        <div class="cat-tile"><div class="cat-tile-name">GUEST SENTIMENT</div><div class="cat-tile-val" id="tile-sentiment" style="color:#60a8e8">$0</div></div>
+        <div class="cat-tile"><div class="cat-tile-name">EBITDA</div><div class="cat-tile-val" id="tile-ebitda" style="color:#60a8e8">$0</div></div>
+        <div class="cat-tile"><div class="cat-tile-name">REVENUE</div><div class="cat-tile-val" id="tile-revenue" style="color:#60a8e8">$0</div></div>
+        <div class="cat-tile"><div class="cat-tile-name">COGS</div><div class="cat-tile-val" id="tile-cogs" style="color:#60a8e8">$0</div></div>
+        <div class="cat-tile"><div class="cat-tile-name">LABOR</div><div class="cat-tile-val" id="tile-labor" style="color:#60a8e8">$0</div></div>
+      </div>
+
+      <!-- Totals -->
+      <div class="totals">
+        <div class="total-row">
+          <span class="total-label">Core Bonus (pre-proration)</span>
+          <span class="total-val" id="total-core">$0</span>
+        </div>
+        <div class="total-row" id="prorate-row" style="display:none">
+          <span class="total-label" id="prorate-label">After 100% Proration</span>
+          <span class="total-val" id="total-prorated">$0</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label" id="catering-kicker-label">Catering Kicker (50% of pool)</span>
+          <span class="total-val" id="total-catering" style="color:#604848">$0</span>
+        </div>
+        <div class="total-row" style="margin-bottom:20px">
+          <span class="total-label" id="ppa-kicker-label">PPA Kicker (50% of pool)</span>
+          <span class="total-val" id="total-ppa" style="color:#604848">$0</span>
+        </div>
+
+        <div class="payout-box">
+          <div class="payout-left">
+            <div class="payout-label">Estimated Payout</div>
+            <div class="payout-max" id="payout-max">Max possible: $28,600 (130% + kickers)</div>
+          </div>
+          <div class="payout-right">
+            <div class="payout-amount" id="payout-amount" style="color:#c8832a">$0</div>
+            <div class="payout-pct" id="payout-pct">—</div>
+          </div>
+        </div>
+
+        <div class="progress-bar-wrap" id="progress-wrap" style="display:none">
+          <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+const POSITIONS = [
+  { title: "General Manager",                          quarterly: 5500, kicker: 0.50 },
+  { title: "Executive Chef",                           quarterly: 4500, kicker: 0.20 },
+  { title: "AGM / Executive Sous Chef",                quarterly: 3000, kicker: 0.20 },
+  { title: "Sous Chef / Service Manager",              quarterly: 2500, kicker: 0.10 },
+];
+
+let state = {
+  position: 0,
+  quarter: "Q1",
+  prorate: 100,
+  facilitiesPass: true,
+  qSentiment: 4.6,
+  qEbitda: 75,
+};
+
+function setPosition(i) {
+  state.position = i;
+  document.querySelectorAll('.pos-btn').forEach((b,idx) => b.classList.toggle('active', idx===i));
+  update();
+}
+
+function setQuarter(q) {
+  state.quarter = q;
+  document.querySelectorAll('.qtr-btn').forEach(b => b.classList.toggle('active', b.dataset.q===q));
+  // Update catering labels
+  document.getElementById('catering-ty-label').textContent = q + ' This Year';
+  document.getElementById('catering-ly-label').textContent = q + ' Last Year';
+  update();
+}
+
+function setFacilities(pass) {
+  state.facilitiesPass = pass;
+  document.getElementById('fac-pass').className = 'pf-btn' + (pass ? ' pass-active' : '');
+  document.getElementById('fac-fail').className = 'pf-btn' + (!pass ? ' fail-active' : '');
+  update();
+}
+
+function pctScore(val, type) {
+  if (type === 'sentiment') {
+    if (val >= 4.8)  return { points:5, pct:1.30 };
+    if (val >= 4.7)  return { points:4, pct:1.10 };
+    if (val >= 4.6)  return { points:3, pct:1.00 };
+    if (val >= 4.55) return { points:2, pct:0.90 };
+    if (val >= 4.5)  return { points:1, pct:0.70 };
+    return { points:0, pct:0 };
+  }
+  if (type === 'budget') {
+    if (val >= 110) return { points:5, pct:1.30 };
+    if (val >= 105) return { points:4, pct:1.10 };
+    if (val >= 100) return { points:3, pct:1.00 };
+    if (val >= 95)  return { points:2, pct:0.90 };
+    if (val >= 90)  return { points:1, pct:0.70 };
+    return { points:0, pct:0 };
+  }
+  if (type === 'variance') {
+    if (val <= -0.50) return { points:5, pct:1.30 };
+    if (val <= -0.25) return { points:4, pct:1.10 };
+    if (val <= 0)     return { points:3, pct:1.00 };
+    if (val <= 0.25)  return { points:2, pct:0.90 };
+    if (val <= 0.49)  return { points:1, pct:0.70 };
+    return { points:0, pct:0 };
+  }
+  return { points:0, pct:0 };
+}
+
+function ppaScore(ppa) {
+  if (ppa >= 30.00) return { points:5, pct:1.20, kicker:500 };
+  if (ppa >= 29.50) return { points:4, pct:1.10, kicker:500 };
+  if (ppa >= 29.00) return { points:3, pct:1.00, kicker:500 };
+  if (ppa >= 28.50) return { points:2, pct:0.90, kicker:500 };
+  if (ppa >= 28.00) return { points:1, pct:0.80, kicker:500 };
+  return { points:0, pct:0, kicker:0 };
+}
+
+function badge(points, pct) {
+  let color, label;
+  if (pct < 0) { color='#b09070'; label='—'; }
+  else if (pct === 0) { color='#e05050'; label='MISS'; }
+  else if (pct >= 1.20) { color='#2a9a5a'; label=Math.round(pct*100)+'%'; }
+  else if (pct >= 1.0)  { color='#2a7ac8'; label=Math.round(pct*100)+'%'; }
+  else { color='#c8832a'; label=Math.round(pct*100)+'%'; }
+  const tier = points > 0 ? `<span style="font-size:10px;color:${color}88;margin-left:4px">Tier ${points}</span>` : '';
+  return `<span class="badge" style="color:${color};background:${color}18;border-color:${color}40">${label}${tier}</span>`;
+}
+
+function tileColor(pct) {
+  if (pct === 0) return '#e05050';
+  if (pct >= 1.20) return '#4ac87a';
+  if (pct >= 1.0)  return '#60a8e8';
+  return '#c8832a';
+}
+
+function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+function fmtVar(v) { return (v > 0 ? '+' : '') + v.toFixed(2) + '%'; }
+
+function update() {
+  const pos = POSITIONS[state.position];
+  const qNum = parseInt(state.quarter[1]);
+  const prorate = parseFloat(document.getElementById('prorate-slider').value);
+  document.getElementById('prorate-display').textContent = prorate + '%';
+
+  // Qualifier sliders
+  const qSent = parseFloat(document.getElementById('qsentiment-slider').value);
+  const qEbitda = parseFloat(document.getElementById('qebitda-slider').value);
+  document.getElementById('qsentiment-display').textContent = qSent.toFixed(2);
+  document.getElementById('qebitda-display').textContent = qEbitda + '%';
+
+  // Qualifier visibility
+  const sentRow = document.getElementById('qual-sentiment-row');
+  const ebitdaRow = document.getElementById('qual-ebitda-row');
+  sentRow.classList.toggle('qual-dimmed', qNum < 2);
+  ebitdaRow.classList.toggle('qual-dimmed', qNum < 3);
+  document.getElementById('qual-sentiment-slider').style.display = qNum >= 2 ? '' : 'none';
+  document.getElementById('qual-ebitda-slider').style.display = qNum >= 3 ? '' : 'none';
+
+  const qualFacilities = state.facilitiesPass;
+  const qualSentiment = qNum >= 2 ? qSent >= 4.5 : true;
+  const qualEbitda    = qNum >= 3 ? qEbitda >= 75 : true;
+  const allPass = qualFacilities && qualSentiment && qualEbitda;
+
+  document.getElementById('badge-fac').innerHTML = badge(qualFacilities?1:0, qualFacilities?1:0);
+  document.getElementById('badge-qsentiment').innerHTML = badge(qualSentiment?1:0, qNum>=2 ? (qualSentiment?1:0) : -1);
+  document.getElementById('badge-qebitda').innerHTML = badge(qualEbitda?1:0, qNum>=3 ? (qualEbitda?1:0) : -1);
+  document.getElementById('quals-fail-alert').style.display = allPass ? 'none' : 'block';
+
+  // Core 5 categories
+  const sentiment = parseFloat(document.getElementById('sentiment-slider').value);
+  const ebitda    = parseFloat(document.getElementById('ebitda-slider').value);
+  const revenue   = parseFloat(document.getElementById('revenue-slider').value);
+  const cogs      = parseFloat(document.getElementById('cogs-slider').value);
+  const labor     = parseFloat(document.getElementById('labor-slider').value);
+
+  document.getElementById('sentiment-display').textContent = sentiment.toFixed(2);
+  document.getElementById('ebitda-display').textContent = ebitda + '%';
+  document.getElementById('revenue-display').textContent = revenue + '%';
+  document.getElementById('cogs-display').textContent = fmtVar(cogs);
+  document.getElementById('labor-display').textContent = fmtVar(labor);
+
+  const sentS  = pctScore(sentiment, 'sentiment');
+  const ebitdaS= pctScore(ebitda, 'budget');
+  const revS   = pctScore(revenue, 'budget');
+  const cogsS  = pctScore(cogs, 'variance');
+  const laborS = pctScore(labor, 'variance');
+
+  const catVal = pos.quarterly * 0.20;
+  const cats = [
+    { id:'sentiment', s:sentS },
+    { id:'ebitda',    s:ebitdaS },
+    { id:'revenue',   s:revS },
+    { id:'cogs',      s:cogsS },
+    { id:'labor',     s:laborS },
+  ];
+
+  cats.forEach(c => {
+    const amt = allPass ? catVal * c.s.pct : 0;
+    document.getElementById('badge-'+c.id).innerHTML = badge(c.s.points, c.s.pct);
+    document.getElementById('amt-'+c.id).textContent = fmt(amt);
+    document.getElementById('tile-'+c.id).textContent = fmt(amt);
+    document.getElementById('tile-'+c.id).style.color = allPass ? tileColor(c.s.pct) : '#604848';
+  });
+
+  const rawBonus = allPass ? cats.reduce((sum,c) => sum + catVal*c.s.pct, 0) : 0;
+  const prorated = rawBonus * (prorate/100);
+
+  document.getElementById('cat-label').textContent =
+    `5 Core Categories (20% each = ${fmt(catVal)}/category)`;
+  document.getElementById('total-core').textContent = fmt(rawBonus);
+  const prorateRow = document.getElementById('prorate-row');
+  if (prorate < 100) {
+    prorateRow.style.display = '';
+    document.getElementById('prorate-label').textContent = `After ${prorate}% Proration`;
+    document.getElementById('total-prorated').textContent = fmt(prorated);
+  } else {
+    prorateRow.style.display = 'none';
+  }
+
+  // Catering kicker
+  const tyVal = parseFloat(document.getElementById('catering-ty').value) || 0;
+  const lyVal = parseFloat(document.getElementById('catering-ly').value) || 0;
+  const tyFilled = document.getElementById('catering-ty').value !== '';
+  const lyFilled = document.getElementById('catering-ly').value !== '';
+  const hasData = tyFilled && lyFilled;
+  const cateringMet = hasData && tyVal > lyVal;
+  const cateringAmt = cateringMet ? 1500 * pos.kicker : 0;
+
+  const cResult = document.getElementById('catering-result');
+  if (!hasData) {
+    cResult.className = 'catering-result pending';
+    cResult.textContent = 'Enter both amounts above to calculate';
+    document.getElementById('badge-catering').innerHTML = badge(0, -1);
+  } else if (cateringMet) {
+    cResult.className = 'catering-result met';
+    cResult.textContent = `✓ Up $${(tyVal-lyVal).toLocaleString(undefined,{maximumFractionDigits:0})} vs last year — kicker earned`;
+    document.getElementById('badge-catering').innerHTML = badge(1, 1);
+  } else {
+    cResult.className = 'catering-result miss';
+    cResult.textContent = `✗ Down $${(lyVal-tyVal).toLocaleString(undefined,{maximumFractionDigits:0})} vs last year — no kicker`;
+    document.getElementById('badge-catering').innerHTML = badge(0, 0);
+  }
+  document.getElementById('amt-catering').textContent = fmt(cateringAmt);
+
+  // PPA kicker
+  const ppa = parseFloat(document.getElementById('ppa-slider').value);
+  const extraSous = document.getElementById('extra-sous').checked;
+  document.getElementById('ppa-display').textContent = '$' + ppa.toFixed(2);
+  const ppaR = ppaScore(ppa);
+  const divisor = extraSous ? 1.1 : 1.0;
+  const ppaAmt = ppaR.kicker > 0 ? (ppaR.kicker * pos.kicker) / divisor : 0;
+  document.getElementById('badge-ppa').innerHTML = badge(ppaR.points, ppaR.pct);
+  document.getElementById('amt-ppa').textContent = fmt(ppaAmt);
+
+  // Kicker labels
+  document.getElementById('catering-kicker-label').textContent =
+    `Catering Kicker (${Math.round(pos.kicker*100)}% of pool)`;
+  document.getElementById('ppa-kicker-label').textContent =
+    `PPA Kicker (${Math.round(pos.kicker*100)}% of pool)`;
+
+  // Kicker colors
+  document.getElementById('total-catering').style.color = cateringMet ? '#4ac87a' : '#604848';
+  document.getElementById('total-catering').textContent = fmt(cateringAmt);
+  document.getElementById('total-ppa').style.color = ppaR.kicker > 0 ? '#4ac87a' : '#604848';
+  document.getElementById('total-ppa').textContent = fmt(ppaAmt);
+
+  // Final total
+  const total = prorated + cateringAmt + ppaAmt;
+  const maxPossible = pos.quarterly * 1.30 + 2000;
+  const pctOfMax = total / maxPossible;
+
+  document.getElementById('results-eyebrow').textContent = pos.title + ' · ' + state.quarter + ' Estimate';
+  document.getElementById('payout-max').textContent = `Max possible: ${fmt(maxPossible)} (130% + kickers)`;
+  document.getElementById('payout-amount').textContent = allPass ? fmt(total) : '$0';
+  document.getElementById('payout-amount').style.color = allPass ? '#c8832a' : '#e05050';
+  document.getElementById('payout-pct').textContent = allPass ? `${Math.round(pctOfMax*100)}% of max` : 'Qualifiers not met';
+
+  const progWrap = document.getElementById('progress-wrap');
+  if (allPass && total > 0) {
+    progWrap.style.display = '';
+    document.getElementById('progress-bar').style.width = Math.min(pctOfMax*100,100) + '%';
+  } else {
+    progWrap.style.display = 'none';
+  }
+}
+
+// Init
+update();
+</script>
+</body>
+</html>
